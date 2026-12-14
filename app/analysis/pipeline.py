@@ -249,7 +249,27 @@ async def analyze_file(
 
         lyrics_result = LyricsResult(None, f"error: {exc}")
 
-    lyrics_analysis = analyze_lyrics(lyrics_result.text, lyrics_result.source)
+    lyrics_error: Optional[str] = None
+    try:
+        lyrics_analysis = analyze_lyrics(lyrics_result.text, lyrics_result.source)
+    except Exception as exc:  # pragma: no cover - salvaguarda
+        lyrics_error = f"El análisis de letra falló: {exc}"
+        lyrics_analysis = {
+            "available": False,
+            "word_count": 0,
+            "line_count": 0,
+            "naturalness_ai_score": None,
+            "thematic_originality_ai_score": None,
+            "emotional_coherence_ai_score": None,
+            "repetition_patterns_ai_score": None,
+            "narrative_specificity_ai_score": None,
+            "structural_variation_ai_score": None,
+            "lyrics_ai_likelihood": 50.0,
+            "source": lyrics_result.source,
+            "language": "unknown",
+            "reasoning": lyrics_error,
+            "error": str(exc),
+        }
     if options.lyrics_language:
         lyrics_analysis["language"] = options.lyrics_language
 
@@ -315,6 +335,8 @@ async def analyze_file(
     decision_reasoning = truncate(" ".join(reasoning_parts), 2400)
 
     warnings: List[str] = []
+    if lyrics_error:
+        warnings.append(lyrics_error)
     warnings.extend(metadata_result.warnings)
     warnings.extend(acoustic_result.warnings)
     if acoustic_result.error:

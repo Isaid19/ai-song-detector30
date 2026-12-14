@@ -38,7 +38,7 @@ except Exception:  # pragma: no cover
 
 TOKEN_RE = re.compile(r"[a-záéíóúüñç'’]+", re.IGNORECASE)
 SECTION_RE = re.compile(
-    r"^\s*\[(?:verse|chorus|bridge|intro|outro|pre[- ]?chorus|hook|refrain|"
+    r"^\s*\[(verse|chorus|bridge|intro|outro|pre[- ]?chorus|hook|refrain|"
     r"verso|estribillo|coro|puente|introducción|intro|outro|pre[- ]?coro|"
     r"gancho)[^\]]*\]\s*$",
     re.IGNORECASE,
@@ -574,7 +574,11 @@ def analyze_lyrics(text: Optional[str], source: str = "provided") -> Dict[str, A
     rhyme_keys = [_rhyme_key(line.split()[-1]) for line in lines if line.split()]
     rhyme_keys = [key for key in rhyme_keys if key]
     rhyme_diversity = _safe_ratio(len(set(rhyme_keys)), max(1, len(rhyme_keys)))
-    section_types = [SECTION_RE.match(marker).group(1).lower() for marker in markers if SECTION_RE.match(marker)]  # type: ignore[union-attr]
+    section_types: List[str] = []
+    for marker in markers:
+        section_match = SECTION_RE.match(marker)
+        if section_match and section_match.lastindex:
+            section_types.append(section_match.group(1).lower())
     stanza_breaks = max(0, len(markers) - 1) if markers else max(0, str(text).count("\n\n"))
     bridge_present = any("bridge" in section or "puente" in section for section in section_types)
 

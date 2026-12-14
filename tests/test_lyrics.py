@@ -40,6 +40,26 @@ def test_repetitive_cliche_scores_higher_than_specific_narrative():
     assert repetitive_result["lyrics_ai_likelihood"] > specific_result["lyrics_ai_likelihood"]
 
 
+def test_section_markers_are_parsed_without_error():
+    text = "\n".join(
+        [
+            "[Verse 1]",
+            "I walked through the empty station",
+            "The clock was wrong and the doors were closed",
+            "[Chorus]",
+            "Hold on to the light",
+            "Hold on through the night",
+            "[Bridge]",
+            "A stranger hummed a song from 1998",
+            "I counted the tiles until the morning came",
+        ]
+    )
+    result = analyze_lyrics(text, "provided")
+    assert result["available"] is True
+    assert set(result["metrics"]["section_types"]) == {"verse", "chorus", "bridge"}
+    assert result["metrics"]["section_markers"] == 3
+
+
 def test_all_scores_are_in_range():
     text = "\n".join(
         [

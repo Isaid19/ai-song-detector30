@@ -83,3 +83,30 @@ def test_pipeline_returns_full_schema(tmp_path):
         assert "mean" in result[key]
         assert "ai_flatness_score" in result[key]
         assert "bar" in result[key]
+
+
+def test_pipeline_survives_lyrics_with_section_markers(tmp_path):
+    audio = tmp_path / "song_with_sections.wav"
+    _make_audio(audio)
+    lyrics = "\n".join(
+        [
+            "[Verse 1]",
+            "I walked through the empty station",
+            "The clock was wrong and the doors were closed",
+            "[Chorus]",
+            "Hold on to the light",
+            "Hold on through the night",
+        ]
+    )
+    result = asyncio.run(
+        analyze_file(
+            audio,
+            lyrics=lyrics,
+            options=AnalysisOptions(skip_shazam=True, use_exiftool=False, remote_lyrics=False),
+            settings=_settings(),
+        )
+    )
+    lyrics_result = result["acoustic_and_lyrics_analysis"]["lyrics_analysis"]
+    assert lyrics_result["available"] is True
+    assert lyrics_result["metrics"]["section_markers"] == 2
+    assert 0 <= result["ai_score"] <= 100
