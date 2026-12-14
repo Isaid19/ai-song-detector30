@@ -1,0 +1,31 @@
+services:
+  ai-music-detector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-music-detector:latest
+    container_name: ai-music-detector
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      # Opcional: copia .env.example a .env para personalizar.
+      - path: .env
+        required: false
+    environment:
+      # Para producción en la nube deja false y sube el archivo por /analyze.
+      AI_DETECTOR_ALLOW_LOCAL_PATHS: "false"
+      AI_DETECTOR_ALLOWED_LOCAL_ROOTS: "/music"
+      AI_DETECTOR_TEMP_DIR: "/tmp/aimd"
+      AI_DETECTOR_LOG_LEVEL: "INFO"
+    volumes:
+      # Ejemplo para análisis local por ruta (requiere ALLOW_LOCAL_PATHS=true).
+      - ./music:/music:ro
+    tmpfs:
+      - /tmp/aimd:size=512m
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
